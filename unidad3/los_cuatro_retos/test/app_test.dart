@@ -13,11 +13,11 @@ void main() {
     await tester.pumpWidget(const LosCuatroRetosApp());
     await tester.pumpAndSettle();
 
-    expect(find.text('Cuatro.'), findsOneWidget);
+    expect(find.text('Cuatro'), findsOneWidget);
     expect(find.text('Cine según tu ánimo'), findsOneWidget);
     expect(find.text('Meme de gato'), findsOneWidget);
     expect(find.text('Clima minimalista'), findsOneWidget);
     expect(find.text('Crypto en vivo'), findsOneWidget);
-    expect(find.text('APIS'), findsOneWidget);
+    expect(find.text('APIs.'), findsOneWidget);
   });
 }

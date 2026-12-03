@@ -107,3 +107,68 @@ Cada funcionalidad se construyó en rondas de rojo, verde y refactor:
 3. **Ronda 3:** mover una fila completa hacia la izquierda.
 4. **Ronda 4:** mover la cuadrícula completa hacia la izquierda.
 5. **Ronda 5:** mover hacia la derecha reutilizando la lógica de la izquierda.
+
+<!-- capturas-tests:inicio -->
+## Capturas de las pruebas (caso por caso)
+
+Cada imagen recorta la salida real de **ese caso** de la ejecución completa del archivo:
+`flutter test <archivo> --reporter expanded` (o `node --test` para el proxy).
+Se muestran todos los casos, uno por uno, incluidos los fallos.
+
+### `test/grid_test.dart`
+
+✅ 2 casos en verde.
+
+<details><summary>✅ 1. moverIzquierda aplica el movimiento a las 4 filas</summary>
+
+![moverIzquierda aplica el movimiento a las 4 filas](capturas/tests/casos/test_grid_test__01.png)
+
+</details>
+
+<details><summary>✅ 2. moverDerecha empuja las fichas hacia el lado opuesto</summary>
+
+![moverDerecha empuja las fichas hacia el lado opuesto](capturas/tests/casos/test_grid_test__02.png)
+
+</details>
+
+### `test/motor_2048_test.dart`
+
+✅ 6 casos en verde.
+
+<details><summary>✅ 1. compactarFila quita los huecos y mantiene el orden</summary>
+
+![compactarFila quita los huecos y mantiene el orden](capturas/tests/casos/test_motor_2048_test__01.png)
+
+</details>
+
+<details><summary>✅ 2. compactarFila sin huecos no cambia nada</summary>
+
+![compactarFila sin huecos no cambia nada](capturas/tests/casos/test_motor_2048_test__02.png)
+
+</details>
+
+<details><summary>✅ 3. fusionarFila combina un par adyacente igual</summary>
+
+![fusionarFila combina un par adyacente igual](capturas/tests/casos/test_motor_2048_test__03.png)
+
+</details>
+
+<details><summary>✅ 4. fusionarFila no fusiona tres iguales seguidos mas de una vez</summary>
+
+![fusionarFila no fusiona tres iguales seguidos mas de una vez](capturas/tests/casos/test_motor_2048_test__04.png)
+
+</details>
+
+<details><summary>✅ 5. mover una fila hacia la izquierda compacta y fusiona correctamente</summary>
+
+![mover una fila hacia la izquierda compacta y fusiona correctamente](capturas/tests/casos/test_motor_2048_test__05.png)
+
+</details>
+
+<details><summary>✅ 6. una fila ya en su posicion final reporta seMovio en falso</summary>
+
+![una fila ya en su posicion final reporta seMovio en falso](capturas/tests/casos/test_motor_2048_test__06.png)
+
+</details>
+
+<!-- capturas-tests:fin -->

@@ -30,7 +30,7 @@ String buildCataasUrl({
   String? filter,
   int? cacheBuster,
 }) {
-  final phrase = text.trim().isEmpty ? '' : text.trim();
+  final phrase = text.trim().isEmpty ? 'Los cuatro retos' : text.trim();
   final query = <String, String>{
     'fontSize': '44',
     'fontColor': 'white',
