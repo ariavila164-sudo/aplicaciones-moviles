@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:peso/domain/peso.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Guarda el último cálculo en el almacenamiento local del dispositivo.
 class PesoPrefs implements RepositorioPeso {
   PesoPrefs(this._prefs);
 
@@ -30,7 +29,6 @@ class PesoPrefs implements RepositorioPeso {
       }
       return RegistroPeso.fromJson(json.cast<String, Object?>());
     } catch (_) {
-      // Si el dato guardado está dañado, se ignora y se empieza limpio.
       return null;
     }
   }
