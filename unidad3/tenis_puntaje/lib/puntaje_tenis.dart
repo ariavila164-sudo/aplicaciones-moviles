@@ -39,6 +39,15 @@ class PuntajeTenis {
   int get juegosGanadosJ1 => _juegosJ1;
   int get juegosGanadosJ2 => _juegosJ2;
 
+  /// Reinicia puntos, juegos y último ganador.
+  void reiniciar() {
+    _a = 0;
+    _b = 0;
+    _juegosJ1 = 0;
+    _juegosJ2 = 0;
+    _ganadorUltimoPunto = null;
+  }
+
   /// Puntaje visible: `0-0`, `15-30`, `40-40`, `Deuce`, `Ventaja X`, ...
   String get puntaje {
     // Empate

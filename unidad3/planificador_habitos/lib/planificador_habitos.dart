@@ -2,7 +2,7 @@
 ///
 /// Un hábito se marca por día (la hora no importa); "racha" son días
 /// consecutivos completados; `completadosEnSemana` (lunes–domingo);
-/// `tasaCompletado`. Construido con TDD. Sin Flutter: Dart puro.
+/// `tasaCompletado`. Sin Flutter: Dart puro.
 class ErrorHabito implements Exception {
   ErrorHabito(this.codigo, this.mensaje);
   final String codigo;
@@ -30,11 +30,16 @@ class PlanificadorHabitos {
 
   bool contiene(String id) => _habitos.containsKey(id);
 
+  /// Ids de los hábitos, en orden de creación.
+  List<String> get ids => _habitos.keys.toList();
+
   String nombre(String id) => _buscar(id).nombre;
 
   void agregar(String id, String nombre) {
     if (id.trim().isEmpty) throw ArgumentError('El id no puede estar vacío.');
-    if (nombre.trim().isEmpty) throw ArgumentError('El nombre no puede estar vacío.');
+    if (nombre.trim().isEmpty) {
+      throw ArgumentError('El nombre no puede estar vacío.');
+    }
     if (_habitos.containsKey(id)) {
       throw ErrorHabito('ID_OCUPADO', 'Ya hay un hábito con id "$id"');
     }
@@ -67,7 +72,7 @@ class PlanificadorHabitos {
     var cursor = _dia(hasta);
     while (marcas.contains(_claveFecha(cursor))) {
       dias++;
-      cursor = cursor.subtract(const Duration(days: 1));
+      cursor = _sumarDias(cursor, -1);
     }
     return dias;
   }
@@ -75,13 +80,10 @@ class PlanificadorHabitos {
   /// Días completados en la semana (lunes–domingo) que contiene a [dia].
   int completadosEnSemana(String id, DateTime dia) {
     final marcas = _buscar(id).completados;
-    final actual = _dia(dia);
-    final lunes = actual.subtract(Duration(days: actual.weekday - 1));
+    final lunes = lunesDe(dia);
     var total = 0;
-    for (final clave in marcas) {
-      final fecha = DateTime.parse(clave);
-      final diferencia = _dia(fecha).difference(lunes).inDays;
-      if (diferencia >= 0 && diferencia < 7) total++;
+    for (var i = 0; i < 7; i++) {
+      if (marcas.contains(_claveFecha(_sumarDias(lunes, i)))) total++;
     }
     return total;
   }
@@ -93,14 +95,24 @@ class PlanificadorHabitos {
     final inicioDia = _dia(inicio);
     var total = 0;
     for (var i = 0; i < dias; i++) {
-      final dia = inicioDia.add(Duration(days: i));
-      if (marcas.contains(_claveFecha(dia))) total++;
+      if (marcas.contains(_claveFecha(_sumarDias(inicioDia, i)))) total++;
     }
     return total / dias;
   }
+
+  /// Lunes (a medianoche) de la semana que contiene a [d].
+  static DateTime lunesDe(DateTime d) {
+    final dia = _dia(d);
+    return _sumarDias(dia, -(dia.weekday - 1));
+  }
+
+  /// Suma [n] días de calendario (seguro ante cambios de horario).
+  static DateTime sumarDias(DateTime d, int n) => _sumarDias(_dia(d), n);
 }
 
 DateTime _dia(DateTime d) => DateTime(d.year, d.month, d.day);
+
+DateTime _sumarDias(DateTime d, int n) => DateTime(d.year, d.month, d.day + n);
 
 String _claveFecha(DateTime d) {
   final dia = _dia(d);

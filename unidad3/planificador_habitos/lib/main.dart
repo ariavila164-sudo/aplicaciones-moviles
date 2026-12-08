@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'planificador_habitos.dart';
+
 void main() {
   runApp(const MyApp());
 }
@@ -7,115 +9,172 @@ void main() {
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
-  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Flutter Demo',
+      title: 'Planificador de hábitos',
+      debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
+        useMaterial3: true,
       ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
+      home: const PaginaHabitos(),
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
+class PaginaHabitos extends StatefulWidget {
+  const PaginaHabitos({super.key});
 
   @override
-  State<MyHomePage> createState() => _MyHomePageState();
+  State<PaginaHabitos> createState() => _PaginaHabitosState();
 }
 
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
+class _PaginaHabitosState extends State<PaginaHabitos> {
+  final PlanificadorHabitos _planificador = PlanificadorHabitos();
+  int _siguienteId = 1;
 
-  void _incrementCounter() {
+  static const _letrasDia = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+
+  DateTime get _hoy {
+    final n = DateTime.now();
+    return DateTime(n.year, n.month, n.day);
+  }
+
+  Future<void> _agregarHabito() async {
+    final controlador = TextEditingController();
+    final nombre = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Nuevo hábito'),
+        content: TextField(
+          controller: controlador,
+          autofocus: true,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: const InputDecoration(hintText: 'Ej. Beber agua'),
+          onSubmitted: (v) => Navigator.pop(ctx, v),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, controlador.text),
+            child: const Text('Agregar'),
+          ),
+        ],
+      ),
+    );
+    if (nombre == null || nombre.trim().isEmpty) return;
     setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
+      _planificador.agregar('h${_siguienteId++}', nombre);
+    });
+  }
+
+  void _alternar(String id, DateTime dia) {
+    setState(() {
+      if (_planificador.completado(id, dia)) {
+        _planificador.desmarcar(id, dia);
+      } else {
+        _planificador.completar(id, dia);
+      }
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
+    final ids = _planificador.ids;
     return Scaffold(
       appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
+        title: const Text('Mis hábitos'),
       ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
+      body: ids.isEmpty
+          ? const Center(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Text(
+                  'Aún no tienes hábitos.\nToca + para crear el primero.',
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            )
+          : ListView.builder(
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 88),
+              itemCount: ids.length,
+              itemBuilder: (_, i) => _tarjeta(ids[i]),
+            ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: _agregarHabito,
+        tooltip: 'Agregar hábito',
+        child: const Icon(Icons.add),
+      ),
+    );
+  }
+
+  Widget _tarjeta(String id) {
+    final hoy = _hoy;
+    final lunes = PlanificadorHabitos.lunesDe(hoy);
+    final racha = _planificador.racha(id, hoy);
+    final semana = _planificador.completadosEnSemana(id, hoy);
+    final inicio30 = PlanificadorHabitos.sumarDias(hoy, -29);
+    final tasa = _planificador.tasaCompletado(id, inicio30, 30);
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
         child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('You have pushed the button this many times:'),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    _planificador.nombre(id),
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Eliminar',
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: () => setState(() => _planificador.quitar(id)),
+                ),
+              ],
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: List.generate(7, (i) {
+                final dia = PlanificadorHabitos.sumarDias(lunes, i);
+                final hecho = _planificador.completado(id, dia);
+                final esHoy = dia == hoy;
+                return Column(
+                  children: [
+                    Text(
+                      _letrasDia[i],
+                      style: TextStyle(
+                        fontWeight: esHoy ? FontWeight.bold : FontWeight.normal,
+                      ),
+                    ),
+                    Checkbox(
+                      value: hecho,
+                      onChanged: (_) => _alternar(id, dia),
+                    ),
+                  ],
+                );
+              }),
+            ),
+            const SizedBox(height: 4),
+            Wrap(
+              spacing: 8,
+              children: [
+                Chip(label: Text('Racha: $racha ${racha == 1 ? 'día' : 'días'}')),
+                Chip(label: Text('Semana: $semana/7')),
+                Chip(label: Text('30 días: ${(tasa * 100).round()}%')),
+              ],
             ),
           ],
         ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
       ),
     );
   }

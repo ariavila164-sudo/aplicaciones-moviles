@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'biblioteca_prestamos.dart';
+
 void main() {
   runApp(const MyApp());
 }
@@ -7,116 +9,183 @@ void main() {
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
-  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Flutter Demo',
+      title: 'Biblioteca',
+      debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
+        useMaterial3: true,
       ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
+      home: const PaginaBiblioteca(),
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
+class PaginaBiblioteca extends StatefulWidget {
+  const PaginaBiblioteca({super.key});
 
   @override
-  State<MyHomePage> createState() => _MyHomePageState();
+  State<PaginaBiblioteca> createState() => _PaginaBibliotecaState();
 }
 
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
+class _PaginaBibliotecaState extends State<PaginaBiblioteca> {
+  final Biblioteca _bib = Biblioteca();
+  int _siguienteId = 1;
+  late DateTime _hoy = _soloDia(DateTime.now());
 
-  void _incrementCounter() {
+  static DateTime _soloDia(DateTime d) => DateTime(d.year, d.month, d.day);
+
+  static String _fmt(DateTime d) =>
+      '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+
+  void _aviso(String texto) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(texto)));
+  }
+
+  Future<String?> _pedirTexto(String titulo, String pista) {
+    final c = TextEditingController();
+    return showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(titulo),
+        content: TextField(
+          controller: c,
+          autofocus: true,
+          textCapitalization: TextCapitalization.words,
+          decoration: InputDecoration(hintText: pista),
+          onSubmitted: (v) => Navigator.pop(ctx, v),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, c.text), child: const Text('Aceptar')),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _registrarLibro() async {
+    final titulo = await _pedirTexto('Título del libro', 'Ej. Pedro Páramo');
+    if (titulo == null || titulo.trim().isEmpty || !mounted) return;
+    final autor = await _pedirTexto('Autor', 'Ej. Juan Rulfo');
+    if (autor == null || autor.trim().isEmpty) return;
     setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
+      _bib.registrarLibro(id: 'L${_siguienteId++}', titulo: titulo, autor: autor);
     });
+  }
+
+  Future<void> _prestar(String id) async {
+    final usuario = await _pedirTexto('¿A quién se presta?', 'Nombre del usuario');
+    if (usuario == null || usuario.trim().isEmpty) return;
+    try {
+      setState(() => _bib.prestar(id: id, usuario: usuario, fecha: _hoy));
+    } on ErrorBiblioteca catch (e) {
+      _aviso(e.mensaje);
+    }
+  }
+
+  void _devolver(String id) {
+    try {
+      late ResultadoDevolucion r;
+      setState(() => r = _bib.devolver(id: id, fecha: _hoy));
+      _aviso(r.diasRetraso == 0
+          ? 'Devuelto a tiempo.'
+          : 'Devuelto con ${r.diasRetraso} días de retraso. Multa: \$${r.multa}');
+    } on ErrorBiblioteca catch (e) {
+      _aviso(e.mensaje);
+    }
+  }
+
+  Future<void> _cambiarFecha() async {
+    final f = await showDatePicker(
+      context: context,
+      initialDate: _hoy,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2100),
+      helpText: 'Fecha de hoy (simulada)',
+    );
+    if (f != null) setState(() => _hoy = _soloDia(f));
   }
 
   @override
   Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
+    final libros = _bib.libros.values.toList();
+    final prestados = libros.where((l) => !_bib.disponible(l.id)).length;
+    final retrasados = _bib.retrasados(_hoy).length;
+
     return Scaffold(
       appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
+        title: const Text('Biblioteca'),
+        actions: [
+          TextButton.icon(
+            onPressed: _cambiarFecha,
+            icon: const Icon(Icons.event),
+            label: Text(_fmt(_hoy)),
+          ),
+        ],
       ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
-        child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
-          children: [
-            const Text('You have pushed the button this many times:'),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
+      body: libros.isEmpty
+          ? const Center(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Text('No hay libros.\nToca + para registrar el primero.',
+                    textAlign: TextAlign.center),
+              ),
+            )
+          : Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Wrap(spacing: 8, children: [
+                    Chip(label: Text('Libros: ${libros.length}')),
+                    Chip(label: Text('Prestados: $prestados')),
+                    Chip(
+                      label: Text('Retrasados: $retrasados'),
+                      backgroundColor:
+                          retrasados > 0 ? Theme.of(context).colorScheme.errorContainer : null,
+                    ),
+                  ]),
+                ),
+                Expanded(
+                  child: ListView.builder(
+                    padding: const EdgeInsets.only(bottom: 88),
+                    itemCount: libros.length,
+                    itemBuilder: (_, i) => _fila(libros[i]),
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
-      ),
       floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
+        onPressed: _registrarLibro,
+        tooltip: 'Registrar libro',
         child: const Icon(Icons.add),
       ),
+    );
+  }
+
+  Widget _fila(Libro libro) {
+    final p = _bib.prestamoActivo(libro.id);
+    final retraso = p == null ? 0 : _bib.diasRetrasoAl(p, _hoy);
+    final error = Theme.of(context).colorScheme.error;
+
+    return ListTile(
+      leading: Icon(p == null ? Icons.menu_book : Icons.bookmark, color: retraso > 0 ? error : null),
+      title: Text(libro.titulo),
+      subtitle: Text(
+        p == null
+            ? '${libro.autor} · Disponible'
+            : '${libro.autor}\nPrestado a ${p.usuario} · vence ${_fmt(p.fechaVencimiento)}'
+                '${retraso > 0 ? '\nRetraso: $retraso días · multa \$${retraso * Biblioteca.tarifaPorDia}' : ''}',
+        style: retraso > 0 ? TextStyle(color: error) : null,
+      ),
+      isThreeLine: p != null,
+      trailing: p == null
+          ? FilledButton(onPressed: () => _prestar(libro.id), child: const Text('Prestar'))
+          : OutlinedButton(onPressed: () => _devolver(libro.id), child: const Text('Devolver')),
     );
   }
 }

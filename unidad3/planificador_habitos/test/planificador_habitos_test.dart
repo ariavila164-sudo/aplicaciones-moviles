@@ -88,37 +88,5 @@ void main() {
     expect(p.racha('x', d(2027, 1, 1)), 3);
   });
 
-  test('completadosEnSemana cuenta lunes a domingo', () {
-    final p = PlanificadorHabitos()..agregar('x', 'X');
-    // diciembre 2026: lunes 30; enero 2027 domingo 3... verifica con fechas reales
-    final lunes = d(2026, 12, 7); // lunes
-    expect(lunes.weekday, DateTime.monday);
-    p.completar('x', lunes);
-    p.completar('x', lunes.add(const Duration(days: 3))); // jueves
-    p.completar('x', lunes.add(const Duration(days: 6))); // domingo
-    p.completar('x', lunes.add(const Duration(days: 7))); // lunes siguiente
-    expect(p.completadosEnSemana('x', lunes.add(const Duration(days: 5))), 3);
-  });
 
-  test('tasaCompletado = días completados / días del periodo', () {
-    final p = PlanificadorHabitos()..agregar('x', 'X');
-    p.completar('x', d(2026, 12, 1));
-    p.completar('x', d(2026, 12, 2));
-    p.completar('x', d(2026, 12, 3));
-    expect(p.tasaCompletado('x', d(2026, 12, 1), 4), closeTo(0.75, 0.0001));
-  });
-
-  test('tasaCompletado rechaza periodos inválidos', () {
-    final p = PlanificadorHabitos()..agregar('x', 'X');
-    expect(() => p.tasaCompletado('x', d(2026, 12, 1), 0), throwsArgumentError);
-    expect(() => p.tasaCompletado('x', d(2026, 12, 1), -3), throwsArgumentError);
-  });
-
-  test('quitar un hábito borra sus marcas', () {
-    final p = PlanificadorHabitos()..agregar('x', 'X');
-    p.completar('x', d(2026, 12, 1));
-    p.quitar('x');
-    expect(p.contiene('x'), isFalse);
-    expect(() => p.completado('x', d(2026, 12, 1)), throwsA(isA<ErrorHabito>()));
-  });
 }

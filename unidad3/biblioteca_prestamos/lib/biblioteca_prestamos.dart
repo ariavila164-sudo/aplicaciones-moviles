@@ -75,6 +75,18 @@ class Biblioteca {
     return _activo(id) == null;
   }
 
+  /// Préstamo activo de un libro, o null si está disponible.
+  Prestamo? prestamoActivo(String id) {
+    if (!libros.containsKey(id)) throw ErrorBiblioteca('NO_EXISTE', 'No existe el libro "$id"');
+    return _activo(id);
+  }
+
+  /// Días de retraso de [p] a la [fecha] dada (0 si no hay retraso).
+  int diasRetrasoAl(Prestamo p, DateTime fecha) {
+    final r = _diasEntre(p.fechaVencimiento, _dia(fecha));
+    return r > 0 ? r : 0;
+  }
+
   Prestamo prestar({required String id, required String usuario, required DateTime fecha}) {
     if (!libros.containsKey(id)) throw ErrorBiblioteca('NO_EXISTE', 'No existe el libro "$id"');
     if (usuario.trim().isEmpty) throw ArgumentError('El usuario no puede estar vacío.');
@@ -85,7 +97,7 @@ class Biblioteca {
       libroId: id,
       usuario: usuario.trim(),
       fechaPrestamo: inicio,
-      fechaVencimiento: inicio.add(const Duration(days: diasPrestamo)),
+      fechaVencimiento: DateTime(inicio.year, inicio.month, inicio.day + diasPrestamo),
     );
     historial.add(prestamo);
     return prestamo;
@@ -103,7 +115,7 @@ class Biblioteca {
     }
     prestamo.fechaDevolucion = devolucion;
 
-    final retrasoCrudo = devolucion.difference(prestamo.fechaVencimiento).inDays;
+    final retrasoCrudo = _diasEntre(prestamo.fechaVencimiento, devolucion);
     final diasRetraso = retrasoCrudo > 0 ? retrasoCrudo : 0;
     return ResultadoDevolucion(diasRetraso: diasRetraso, multa: diasRetraso * tarifaPorDia);
   }
@@ -120,3 +132,9 @@ class Biblioteca {
 }
 
 DateTime _dia(DateTime d) => DateTime(d.year, d.month, d.day);
+
+/// Días de calendario entre dos fechas (seguro ante cambios de horario).
+int _diasEntre(DateTime desde, DateTime hasta) =>
+    DateTime.utc(hasta.year, hasta.month, hasta.day)
+        .difference(DateTime.utc(desde.year, desde.month, desde.day))
+        .inDays;
