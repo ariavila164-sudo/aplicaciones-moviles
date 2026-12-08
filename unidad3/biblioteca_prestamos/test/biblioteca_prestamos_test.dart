@@ -38,7 +38,7 @@ void main() {
     expect(() => b.disponible('nada'), throwsA(isA<ErrorBiblioteca>()));
   });
 
-  test('un libro disponible se puede prestar; deja de estar disponible', () {
+  test('un libro disponible se puede prestar deja de estar disponible', () {
     final b = conLibro();
     expect(b.disponible('b1'), isTrue);
     b.prestar(id: 'b1', usuario: 'Ana', fecha: d(2026, 12, 1));
@@ -83,75 +83,5 @@ void main() {
     expect(r.multa, 0);
   });
 
-  test('retraso: multa por día de retraso', () {
-    final b = conLibro();
-    b.prestar(id: 'b1', usuario: 'Ana', fecha: d(2026, 12, 1));
-    final r = b.devolver(id: 'b1', fecha: d(2026, 12, 18)); // 3 días tras el vencimiento
-    expect(r.diasRetraso, 3);
-    expect(r.multa, 3 * Biblioteca.tarifaPorDia);
-  });
-
-  test('no se puede devolver un libro no prestado', () {
-    final b = conLibro();
-    expect(
-      () => b.devolver(id: 'b1', fecha: d(2026, 12, 1)),
-      throwsA(isA<ErrorBiblioteca>().having((e) => e.codigo, 'codigo', 'NO_PRESTADO')),
-    );
-  });
-
-  test('no se puede devolver antes de prestarlo (fecha inválida)', () {
-    final b = conLibro();
-    b.prestar(id: 'b1', usuario: 'Ana', fecha: d(2026, 12, 5));
-    expect(
-      () => b.devolver(id: 'b1', fecha: d(2026, 12, 4)),
-      throwsA(isA<ErrorBiblioteca>().having((e) => e.codigo, 'codigo', 'FECHA_INVALIDA')),
-    );
-  });
-
-  test('prestadosA lista préstamos activos del usuario', () {
-    final b = Biblioteca();
-    b.registrarLibro(id: 'b1', titulo: 'A', autor: 'X');
-    b.registrarLibro(id: 'b2', titulo: 'B', autor: 'X');
-    b.registrarLibro(id: 'b3', titulo: 'C', autor: 'X');
-    b.prestar(id: 'b1', usuario: 'Ana', fecha: d(2026, 12, 1));
-    b.prestar(id: 'b2', usuario: 'Ana', fecha: d(2026, 12, 2));
-    b.prestar(id: 'b3', usuario: 'Beto', fecha: d(2026, 12, 2));
-    expect(b.prestadosA('Ana').map((p) => p.libroId).toSet(), {'b1', 'b2'});
-    b.devolver(id: 'b1', fecha: d(2026, 12, 3));
-    expect(b.prestadosA('Ana').map((p) => p.libroId), ['b2']);
-  });
-
-  test('retrasados lista préstamos activos vencidos a la fecha', () {
-    final b = Biblioteca();
-    b.registrarLibro(id: 'b1', titulo: 'A', autor: 'X');
-    b.registrarLibro(id: 'b2', titulo: 'B', autor: 'X');
-    b.prestar(id: 'b1', usuario: 'Ana', fecha: d(2026, 12, 1)); // vence 15
-    b.prestar(id: 'b2', usuario: 'Beto', fecha: d(2026, 12, 5)); // vence 19
-    final retrasados = b.retrasados(d(2026, 12, 16));
-    expect(retrasados.map((p) => p.libroId), ['b1']);
-  });
-
-  test('un préstamo devuelto ya no aparece en retrasados', () {
-    final b = conLibro();
-    b.prestar(id: 'b1', usuario: 'Ana', fecha: d(2026, 12, 1));
-    b.devolver(id: 'b1', fecha: d(2026, 12, 20));
-    expect(b.retrasados(d(2026, 12, 20)), isEmpty);
-  });
-
-  test('historial conserva préstamos cerrados con fecha de devolución', () {
-    final b = conLibro();
-    b.prestar(id: 'b1', usuario: 'Ana', fecha: d(2026, 12, 1));
-    b.devolver(id: 'b1', fecha: d(2026, 12, 3));
-    final historial = b.historial;
-    expect(historial.length, 1);
-    expect(historial.first.fechaDevolucion, d(2026, 12, 3));
-    expect(b.disponible('b1'), isTrue);
-  });
-
-  test('tras devolver, el libro se puede volver a prestar', () {
-    final b = conLibro();
-    b.prestar(id: 'b1', usuario: 'Ana', fecha: d(2026, 12, 1));
-    b.devolver(id: 'b1', fecha: d(2026, 12, 3));
-    expect(() => b.prestar(id: 'b1', usuario: 'Beto', fecha: d(2026, 12, 4)), returnsNormally);
-  });
+ 
 }

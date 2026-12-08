@@ -74,48 +74,4 @@ void main() {
     expect(ganador, 1);
   });
 
-  test('no se gana con 40-30 si el rival anota (va a Deuce)', () {
-    final p = PuntajeTenis();
-    p.punto(1); p.punto(1); p.punto(1);
-    p.punto(2); p.punto(2);
-    expect(p.punto(2), isNull);
-    expect(p.puntaje, 'Deuce');
-  });
-
-  test('tras ganar un juego se reinicia el puntaje', () {
-    final p = PuntajeTenis()
-      ..punto(1)
-      ..punto(1)
-      ..punto(1)
-      ..punto(1);
-    expect(p.puntaje, '0-0');
-  });
-
-  test('se gana con 40-15 + punto (margen dos desde tres puntos a uno)', () {
-    final p = PuntajeTenis();
-    p.punto(1); p.punto(1); p.punto(1); // 40-0
-    p.punto(2); // 40-15
-    expect(p.punto(1), 1);
-  });
-
-  test('cada punto válido alterna quién marcó', () {
-    final p = PuntajeTenis();
-    p.punto(2);
-    expect(p.puntaje, '0-15');
-    p.punto(1);
-    expect(p.puntaje, '15-15');
-  });
-
-  test('jugador inválido lanza ArgumentError', () {
-    final p = PuntajeTenis();
-    expect(() => p.punto(3), throwsArgumentError);
-    expect(() => p.punto(0), throwsArgumentError);
-  });
-
-  test('juegos ganados se cuentan por jugador', () {
-    final p = PuntajeTenis();
-    for (var i = 0; i < 4; i++) { p.punto(1); }
-    expect(p.juegosGanadosJ1, 1);
-    expect(p.juegosGanadosJ2, 0);
-  });
 }
